@@ -4,108 +4,188 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TiendaPOS - Caja</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
-        <h1>TiendaPOS — Punto de Venta</h1>
-        <span class="badge">API: localhost:8081</span>
+    <!-- Modal de inicio de sesión -->
+    <div id="loginModal" class="login-backdrop">
+        <form id="loginForm" class="login-card">
+            <h2>Iniciar Sesión — TiendaPOS</h2>
+            <div class="field">
+                <label for="loginUsuario">Usuario o Nombre</label>
+                <input type="text" id="loginUsuario" required autocomplete="username">
+            </div>
+            <div class="field">
+                <label for="loginPassword">Contraseña</label>
+                <input type="password" id="loginPassword" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn-primary login-submit">Ingresar</button>
+            <div id="loginError" class="login-error"></div>
+        </form>
+    </div>
+
+    <!-- Encabezado con botones superiores y bloque del cajero -->
+    <header class="topbar">
+        <h1>TiendaPOS</h1>
+
+        <div class="topbar-right">
+            <button type="button" id="btnVistas" class="btn-primary">Vistas</button>
+            <button type="button" id="btnSubconsultas" class="btn-secondary">Subconsultas</button>
+            <button type="button" id="btnMiembros" class="btn-outline">Miembros</button>
+
+            <div class="cajero-box">
+                <div>
+                    <span class="cajero-label">Cajero en turno</span>
+                    <span id="cajeroNombre" class="cajero-nombre">Sin iniciar sesión</span>
+                </div>
+                <button type="button" id="btnLogout" class="btn-outline" style="display:none;">Salir</button>
+            </div>
+        </div>
     </header>
 
-    <main class="grid">
-        <!-- Panel izquierdo: Registrar Venta -->
+    <!-- Panel superior desplegable de miembros del grupo -->
+    <section id="miembrosPanel" class="card top-panel hidden">
+        <div class="panel-header">
+            <h3>Integrantes del Proyecto</h3>
+            <button type="button" id="btnCerrarMiembros" class="btn-outline">Cerrar</button>
+        </div>
+        <ul id="listaMiembros" class="miembros-lista"></ul>
+    </section>
+
+    <!-- Panel desplegable de vistas -->
+    <section id="vistasPanel" class="card top-panel hidden">
+        <div class="panel-header">
+            <h3 id="tituloVistaActiva">Vistas de la Base de Datos</h3>
+            <button type="button" id="btnCerrarVistas" class="btn-outline">Cerrar</button>
+        </div>
+
+        <div class="vistas-tabs">
+            <button type="button" class="vista-tab activa" data-vista="inventario-productos">
+                Inventario Productos
+            </button>
+            <button type="button" class="vista-tab" data-vista="resumen-ventas">
+                Resumen Ventas
+            </button>
+            <button type="button" class="vista-tab" data-vista="ranking-productos">
+                Ranking Productos
+            </button>
+        </div>
+
+        <div id="vistaResultado" class="vista-resultado">
+            <p class="empty">Selecciona una vista para consultar los datos.</p>
+        </div>
+    </section>
+
+    <!-- Panel desplegable de subconsultas -->
+    <section id="subconsultasPanel" class="card top-panel hidden">
+        <div class="panel-header">
+            <h3 id="tituloSubconsultaActiva">Subconsultas SQL</h3>
+            <button type="button" id="btnCerrarSubconsultas" class="btn-outline">Cerrar</button>
+        </div>
+
+        <div class="vistas-tabs">
+            <button type="button" class="sub-tab activa" data-sub="productos-sobre-promedio-categoria">
+                Productos sobre Promedio Categoría
+            </button>
+            <button type="button" class="sub-tab" data-sub="productos-sin-ventas">
+                Productos sin Ventas
+            </button>
+            <button type="button" class="sub-tab" data-sub="miembros-sobre-promedio-compras">
+                Miembros sobre Promedio Compras
+            </button>
+        </div>
+
+        <div id="subconsultaResultado" class="vista-resultado">
+            <p class="empty">Selecciona una subconsulta para ver los resultados.</p>
+        </div>
+    </section>
+
+    <!-- 3 columnas horizontales: 1) Agregados a la venta + Pagar, 2) Productos, 3) Categorías -->
+    <main class="pos-grid">
+        <!-- Columna 1: Venta actual -->
         <section class="card">
-            <h2>Nueva Venta</h2>
-
-            <div class="row">
-                <div class="field">
-                    <label for="idEmpleado">ID Empleado (Cajero)</label>
-                    <input type="number" id="idEmpleado" value="1" min="1">
-                </div>
-                <div class="field">
-                    <label for="selectProducto">Producto</label>
-                    <select id="selectProducto">
-                        <option value="">Cargando productos...</option>
-                    </select>
-                </div>
+            <h2>Productos en la Venta</h2>
+            <div class="venta-items-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Cant.</th>
+                            <th>Subtotal</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="carritoBody">
+                        <tr><td colspan="4" class="empty">Aún no has agregado productos</td></tr>
+                    </tbody>
+                </table>
             </div>
 
-            <div class="row">
-                <div class="field">
-                    <label for="idProductoManual">O ID Producto manual</label>
-                    <input type="number" id="idProductoManual" placeholder="Ej: 1" min="1">
+            <div class="venta-footer">
+                <div class="total-fila">
+                    <span>Total a pagar:</span>
+                    <strong id="totalVenta">$0.00</strong>
                 </div>
-                <div class="field">
-                    <label for="cantidad">Cantidad</label>
-                    <input type="number" id="cantidad" value="1" step="0.001" min="0.001">
+                <div class="venta-acciones">
+                    <button type="button" id="btnLimpiar" class="btn-outline">Limpiar</button>
+                    <button type="button" id="btnPagar" class="btn-pagar">Pagar</button>
                 </div>
-                <div class="field btn-align">
-                    <button type="button" id="btnAgregar" class="btn-secondary">+ Agregar</button>
-                </div>
-            </div>
-
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Producto</th>
-                        <th>Cant.</th>
-                        <th>Precio Unit.</th>
-                        <th>Subtotal</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody id="carritoBody">
-                    <tr><td colspan="6" class="empty">Sin productos en el carrito</td></tr>
-                </tbody>
-            </table>
-
-            <div class="total-bar">
-                <span>Total estimado:</span>
-                <strong id="totalVenta">$0.00</strong>
-            </div>
-
-            <div class="actions">
-                <button type="button" id="btnLimpiar" class="btn-outline">Limpiar</button>
-                <button type="button" id="btnRegistrarVenta" class="btn-primary">Registrar Venta</button>
             </div>
         </section>
 
-        <!-- Panel derecho: Ventas recientes y Anulación -->
+        <!-- Columna 2: Productos de la categoría -->
         <section class="card">
-            <div class="card-header">
-                <h2>Ventas Recientes / Anular</h2>
+            <h2 id="tituloCategoria">Productos</h2>
+            <div id="productosGrid" class="productos-grid">
+                <div class="empty">Cargando productos...</div>
+            </div>
+        </section>
+
+        <!-- Columna 3: Categorías -->
+        <section class="card">
+            <h2>Categorías</h2>
+            <div id="categoriasLista" class="categorias-lista">
+                <button type="button" class="cat-btn activa" data-cat-id="TODAS">Todas</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Panel inferior: Ventas recientes / Anulación y Respuesta -->
+    <section class="bottom-panel">
+        <div class="card">
+            <div class="panel-header">
+                <h3>Ventas Recientes / Anular</h3>
                 <button type="button" id="btnRefrescar" class="btn-outline">Actualizar</button>
             </div>
 
             <div class="anular-box">
                 <input type="number" id="anularIdVenta" placeholder="ID Venta" min="1">
-                <input type="number" id="anularIdEmpleado" value="1" placeholder="ID Emp." min="1">
                 <input type="text" id="anularMotivo" placeholder="Motivo de anulación">
                 <button type="button" id="btnAnular" class="btn-danger">Anular</button>
             </div>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>Fecha</th>
-                        <th>Total</th>
-                        <th>Estado</th>
-                        <th>Acción</th>
-                    </tr>
-                </thead>
-                <tbody id="ventasBody">
-                    <tr><td colspan="5" class="empty">Cargando ventas...</td></tr>
-                </tbody>
-            </table>
-        </section>
-    </main>
+            <div class="ventas-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ventasBody">
+                        <tr><td colspan="5" class="empty">Cargando ventas...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
 
-    <!-- Consola de respuesta del servidor -->
-    <section class="card log-card">
-        <h3>Respuesta del Servidor</h3>
-        <pre id="respuestaApi">Listo para operar...</pre>
+        <div class="card">
+            <h3>Respuesta del Servidor</h3>
+            <pre id="respuestaApi">Listo para operar...</pre>
+        </div>
     </section>
 
     <script src="app.js"></script>
