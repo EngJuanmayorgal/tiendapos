@@ -68,9 +68,8 @@ tiendapos-api/
    Ingresa desde el navegador a `http://localhost:8081/index.html`.
 
 ## Diagrama Entidad-Relación (ER)
-![Diagrama Entidad-Relación TiendaPOS](docs/diagrama_er.png)
+![Diagrama Entidad-Relación TiendaPOS](docs/erd.png)
 
-> *(Asegúrate de exportar el diagrama desde pgAdmin ERD Tool o dbdiagram.io y guardarlo en `docs/diagrama_er.png`).*
 
 ### Resumen de Relaciones del Modelo (8 Tablas)
 * `categoria (1) ──< (N) producto` (`producto.id_categoria` -> `categoria.id_categoria`)
